@@ -367,8 +367,17 @@ export function GameView({
                   <div className="speed-bar">
                     <i style={{ width: `${Math.min(100, snapshot.speed)}%` }} />
                   </div>
+                  {snapshot.gear ? <small className="gear-pill">G{snapshot.gear}{snapshot.drift ? " · DRIFT" : ""}</small> : null}
                 </div>
-              ) : null}
+              ) : (
+                snapshot.stamina !== undefined ? (
+                  <div className="stamina-bar">
+                    <Footprints size={14} />
+                    <div className="stamina-track"><i style={{ width: `${snapshot.stamina}%` }} /></div>
+                    <small>{snapshot.firstPerson ? "First person" : "Third person"}</small>
+                  </div>
+                ) : null
+              )}
             </div>
             <div className="control-card">
               <div className="controls-heading">

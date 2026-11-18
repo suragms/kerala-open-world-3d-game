@@ -23,6 +23,7 @@ import {
 } from "./assets";
 import type { VehicleKind } from "./assets";
 import { TaxiJourney, taxiRoute } from "./taxi";
+import { currentGear } from "./vehicle";
 import { travelCapabilities } from "./travel";
 import { bicycleThrottle } from "./vehicle";
 import { InputManager } from "./input";
@@ -93,6 +94,17 @@ export class GameEngine {
   private pendingVehicleExit = false;
   private recoveredCheckpoint = false;
   private restoredLocality?: {name:string;position:Vec2};
+  // Phase 2 polish: player state
+  private crouch = false;
+  private slide = false;
+  private stamina = 100;
+  private footstepSurface = "ground";
+  private fallDistance = 0;
+  private ragdollUntil = 0;
+  private photoMode = false;
+  private radialUntil = 0;
+  private mouseSteeringSensitivity = 0;
+  private firstPerson = false;
   private adaptive = new AdaptiveResolution();
   private cabinEye?: {kind:"bus"|"train";point:THREE.Vector3};
   private lastBusPhase = "";
@@ -162,6 +174,10 @@ export class GameEngine {
   private clickTime = 0;
   private mouseGround?: { x: number; y: number };
   private lastSaveNotice = 0;
+  // Phase 2 polish: post-processing chain
+  private composer?: any;
+  private postFxReady = false;
+  private postFxBudget = 0;
   constructor(
     public host: HTMLDivElement,
     tile: Tile,
@@ -220,6 +236,7 @@ export class GameEngine {
     this.world = new World(this.scene, tile, region, settings, boundaries);
     this.signals = this.world.localFeatures.filter(f => f.source.tags.highway === "traffic_signals").map(f => f.center);
     this.terminals = new BusStationManager(this.world, stations);
+    this.setupPostFx();
     this.journeys = save?.journeys ?? [];
     this.discoveredStations = save?.discoveredStations ?? [];
     this.safeLocation = save?.safeLocation;
@@ -229,7 +246,7 @@ export class GameEngine {
       !this.world.collisions.blocked(save.position, 0.6)
         ? { ...save.position }
         : { ...this.world.spawn };
-    this.player = new Human(avatar);
+    this.player = new Human(avatar, (surface) => { this.footstepSurface = surface; });
     if(save?.locality && save.area===tile.id && distance(this.position,save.position)<5)this.restoredLocality={name:save.locality,position:{...this.position}};
     this.scene.add(this.player.root);
     this.playerYaw =
@@ -591,10 +608,14 @@ export class GameEngine {
       if(this.trainPassenger){this.trainCamera=(this.trainCamera+1)%TRAIN_CAMERAS.length;this.emitSnapshot();return;}
       if (this.bus?.attached) { this.bus.camera = (this.bus.camera + 1) % BUS_CAMERAS.length; this.emitSnapshot(); return; }
       if (this.driving) { this.cameraMode = (this.cameraMode + 1) % 3; this.input.lookAround = false; return; }
-      this.cameraDistance =
-        this.cameraDistance < 6 ? 9 : this.cameraDistance < 12 ? 15 : 3.5;
+      // On-foot: cycle Third-person → Close → First-person → Third-person.
+      this.cameraMode = (this.cameraMode + 1) % 3;
+      if (this.cameraMode === 2) this.firstPerson = true; else this.firstPerson = this.settings.firstPerson;
       return;
     }
+    if (action === "crouch") { this.crouch = !this.crouch; return; }
+    if (action === "photo") { this.photoMode = !this.photoMode; this.input.lookAround = this.photoMode; this.input.clear(); return; }
+    if (action === "radial") { this.radialUntil = this.elapsed + 0.6; return; }
     if (["map", "pause", "transport"].includes(action)) this.callbacks.action(action);
   }
   private groundClick(x: number, y: number) {
@@ -1307,7 +1328,7 @@ export class GameEngine {
       const pad = controller.frame;
       const handbrake = this.handbrake || this.input.keys.has(this.settings.bindings.jump) || pad.handbrake;
       const targetSteering = mouseDriving && this.settings.mouseSteering && !this.input.lookAround
-        ? mouseSteering(this.input.mouseX, this.input.neutral, this.settings.steeringSensitivity, this.settings.steeringDeadzone)
+        ? mouseSteering(this.input.mouseX, this.input.neutral, this.settings.mouseSteeringSensitivity, this.settings.mouseSteeringDeadzone)
         : right;
       this.steering = smoothSteering(this.steering, targetSteering, car.speed, dt, this.settings.steeringAssist);
       const steering = this.steering;
@@ -1461,6 +1482,16 @@ export class GameEngine {
       this.position = next;
       const motion = distance(old, next) / dt;
       this.actualSpeed = motion;
+      // Crouch / slide / stamina (Phase 2 polish) — needs motion from above.
+      const crouchHeld = this.crouch || this.input.keys.has(this.settings.bindings.crouch) || controller.frame.crouch;
+      const grounded = this.jumpHeight === 0;
+      if (crouchHeld && grounded && motion > 3.6) this.slide = true;
+      else if (!crouchHeld || !grounded) this.slide = false;
+      if (running && grounded) this.stamina = Math.max(0, this.stamina - 8 * dt);
+      else this.stamina = Math.min(100, this.stamina + 5 * dt);
+      const canRun = this.stamina > 20;
+      const effectiveSpeed = running && canRun ? speed : (running ? speed * 0.6 : speed);
+      this.player.updateCrouch(crouchHeld, this.slide, grounded, this.elapsed);
       if (this.collided) {
         this.velocity.x = (next.x - old.x) / dt;
         this.velocity.z = (next.z - old.z) / dt;
@@ -1497,9 +1528,23 @@ export class GameEngine {
         this.position.z,
       );
       this.player.root.rotation.y = Math.PI - this.playerYaw;
+      // Footstep surface detection: classify by terrain + road proximity.
+      const h = this.world.height(this.position.x, this.position.z);
+      const onRoad = this.world.network.nearest(this.position)?.road ? true : false;
+      this.footstepSurface = onRoad ? "asphalt" : (h > 200 ? "rock" : "grass");
+      this.player.setFootstepSurface(this.footstepSurface);
+      // Fall damage / ragdoll
+      const fall = this.player.getFallDamage();
+      this.player.resetFallDamage();
+      if (fall > 5 && this.jumpHeight === 0 && motion < 4) {
+        this.fallDistance = fall;
+        this.ragdollUntil = this.elapsed + 1.5;
+        this.verticalSpeed = -Math.min(12, fall * 1.2);
+        this.callbacks.notice(fall > 10 ? "That was a hard landing. You're winded." : "Ouch. Watch your step.");
+      }
       this.player.animate(
         this.elapsed,
-        motion,
+        this.slide ? motion * 1.4 : effectiveSpeed,
         this.jumpHeight,
         this.verticalSpeed,
       );
@@ -1627,6 +1672,25 @@ export class GameEngine {
     )
       this.cameraTarget.copy(target);
     const distance = passenger || this.trainPassenger ? Math.max(16, this.cameraDistance) : this.driving ? (this.cameraMode === 1 ? 5.5 : this.cameraDistance + 3 + Math.abs(this.driving.speed) * 0.08) : this.cameraDistance;
+    // First-person mode: camera sits at eye level, no follow distance.
+    const firstPerson = !this.driving && !passenger && !this.trainPassenger && this.firstPerson && !this.bus?.attached;
+    const eyeHeight = this.player.dimensions.height * this.player.root.scale.y * 0.92;
+    const eyePos = new THREE.Vector3(
+      this.position.x,
+      this.world.height(this.position.x, this.position.z) + eyeHeight + (this.crouch ? -0.34 : 0),
+      this.position.z,
+    );
+    if (firstPerson) {
+      this.camera.position.copy(eyePos);
+      this.camera.lookAt(eyePos.clone().add(new THREE.Vector3(
+        Math.sin(this.cameraYaw) * Math.cos(this.cameraPitch),
+        -Math.sin(this.cameraPitch),
+        -Math.cos(this.cameraYaw) * Math.cos(this.cameraPitch),
+      )));
+      this.sky.position.copy(eyePos);
+      this.updateSun();
+      return;
+    }
     const desired = this.cameraTarget
       .clone()
       .add(
@@ -1664,6 +1728,33 @@ export class GameEngine {
     this.camera.lookAt(this.cameraTarget);
     this.sky.position.copy(this.camera.position);
     this.updateSun();
+  }
+  private async setupPostFx() {
+    try {
+      const composerModule = await import(/* @vite-ignore */ "three/examples/jsm/postprocessing/EffectComposer");
+      const fxaaModule = await import(/* @vite-ignore */ "three/examples/jsm/postprocessing/FXAAPass");
+      const { EffectComposer, RenderPass } = composerModule as any;
+      const { FXAAPass } = fxaaModule as any;
+      this.composer = new EffectComposer(this.renderer);
+      const renderPass = new RenderPass(this.scene, this.camera);
+      this.composer.addPass(renderPass);
+      if (this.settings.showPostFX) {
+        const fxaa = new FXAAPass(this.renderer.domElement.width, this.renderer.domElement.height);
+        this.composer.addPass(fxaa);
+      }
+      this.postFxReady = true;
+    } catch (e) {
+      // Fallback: no post-processing if the GPU lacks the required extensions.
+      this.postFxReady = false;
+      this.composer = undefined;
+    }
+  }
+  private renderFrame() {
+    if (this.postFxReady && this.composer && this.settings.showPostFX) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
   private updateSun() {
     this.sun.position.set(
@@ -1773,7 +1864,7 @@ export class GameEngine {
       {theme:this.region.theme,nearStation:!!this.terminals.nearby(this.position,45),market:["mall","junction","hub"].includes(this.region.theme),trainSpeed:this.trainPassenger?this.traffic.rail?.speed:this.traffic.train&&distance(this.position,this.traffic.train.children[0].position)<110?this.traffic.rail?.speed:0},
     );
     const renderBegan = performance.now();
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
     this.rendererCpu.last = performance.now() - renderBegan;
     this.rendererCpu.maximum = Math.max(this.rendererCpu.maximum, this.rendererCpu.last);
     this.elapsedHud += raw;
@@ -1859,6 +1950,10 @@ export class GameEngine {
       traffic: this.traffic.agents.length,
       pedestrians: this.traffic.pedestrians.length,
       runEnabled: this.runEnabled,
+      stamina: this.stamina,
+      gear: this.driving ? currentGear(this.driving.speed) : undefined,
+      drift: this.driving ? this.handbrake && Math.abs(this.driving.speed) > 8 : false,
+      firstPerson: this.firstPerson,
       bus: this.bus ? { ...this.bus.snapshot(distance(this.position, this.busDoorPoint()!)), transitioning: this.fastTransition > 0 } : undefined,
       inputDevice: this.input.device,
       controller: controller.frame.connected ? controller.frame.id : "",

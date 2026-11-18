@@ -11,6 +11,23 @@
   --border: #dce0d3;
   --gold: #c1a96e;
   --serif: Georgia, "Times New Roman", serif;
+  /* Immersive dark-theme tokens (landing-page hero design language) */
+  --hero-bg: #112d24;
+  --hero-bg-deep: #0a1d18;
+  --hero-green: #126b46;
+  --hero-green-soft: #1a4a38;
+  --hero-gold: #c1a96e;
+  --hero-gold-soft: #dfca92;
+  --hero-cream: #f5efdd;
+  --hero-muted: #8aa69a;
+  --hero-glass: rgba(21, 48, 71, 0.93);
+  --hero-glass-strong: rgba(13, 38, 31, 0.96);
+  --hero-glass-border: rgba(193, 169, 110, 0.28);
+  --hero-glass-border-soft: rgba(215, 222, 207, 0.12);
+  --hero-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --hero-radius: 16px;
+  --hero-radius-sm: 10px;
+  --hero-blur: blur(12px);
 }
 * {
   box-sizing: border-box;
@@ -4215,3 +4232,34 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
   }
 }
 
+
+/* ── Phase 2 polish: stamina, gear, drift HUD ────────────────────────────── */
+.gear-pill {
+  font-family: Georgia, serif;
+  color: var(--gold);
+  background: rgba(193, 169, 110, 0.15);
+  padding: 1px 6px;
+  border-radius: 8px;
+  margin-left: auto;
+}
+.stamina-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Manrope", monospace;
+  font-size: 10px;
+  color: #9ec5b5;
+}
+.stamina-track {
+  width: 80px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.stamina-track > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffd447, #c1a96e);
+  transition: width 0.2s ease;
+}

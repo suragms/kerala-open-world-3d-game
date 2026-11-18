@@ -4,6 +4,7 @@ export interface ControllerFrame {
   connected: boolean; id: string; standard: boolean;
   moveX: number; moveY: number; lookX: number; lookY: number;
   accelerate: number; brake: number; sprint: boolean; handbrake: boolean;
+  crouch: boolean; interact: boolean;
   pressed: Set<string>;
 }
 export function deadzone(value: number, zone: number) {
@@ -13,7 +14,7 @@ export function deadzone(value: number, zone: number) {
 }
 export const emptyController = (): ControllerFrame => ({ connected: false, id: "", standard: false,
   moveX: 0, moveY: 0, lookX: 0, lookY: 0, accelerate: 0, brake: 0,
-  sprint: false, handbrake: false, pressed: new Set() });
+  sprint: false, handbrake: false, crouch: false, interact: false, pressed: new Set() });
 
 /** Pure edge detection, including reset on disconnect. Unknown layouts use editable mappings. */
 export class GamepadInputController {
@@ -39,7 +40,7 @@ export class GamepadInputController {
       lookX: deadzone(pad.axes[axes[2]] ?? 0, settings.gamepadDeadzone),
       lookY: deadzone(pad.axes[axes[3]] ?? 0, settings.gamepadDeadzone),
       accelerate: button(settings.gamepadButtons.accelerate), brake: button(settings.gamepadButtons.brake),
-      sprint: down.has("run"), handbrake: down.has("jump"), pressed };
+      sprint: down.has("run"), handbrake: down.has("jump"), crouch: down.has("crouch"), interact: down.has("interact"), pressed };
   }
 }
 export const controller = new GamepadInputController();

@@ -153,6 +153,10 @@ export interface Settings {
   sensitivity: number;
   distance: number;
   mouseSteering: boolean;
+  mouseSteeringSensitivity: number;
+  mouseSteeringDeadzone: number;
+  firstPerson: boolean;
+  showPostFX: boolean;
   invert: boolean;
   quality: "low" | "medium" | "high" | "ultra";
   weather: "sunny" | "cloudy" | "rainy" | "monsoon" | "foggy";
@@ -219,6 +223,10 @@ export interface Snapshot {
   traffic: number;
   pedestrians: number;
   runEnabled: boolean;
+  stamina?: number;
+  gear?: number;
+  drift?: boolean;
+  firstPerson?: boolean;
   bus?: BusSnapshot;
   inputDevice?: string;
   controller?: string;
@@ -249,6 +257,10 @@ export const DEFAULT_SETTINGS: Settings = {
   steeringSensitivity: 1,
   steeringDeadzone: 0.12,
   steeringAssist: true,
+  mouseSteeringSensitivity: 0.9,
+  mouseSteeringDeadzone: 0.18,
+  firstPerson: false,
+  showPostFX: true,
   gamepadDeadzone: 0.16,
   gamepadVibration: true,
   gamepadButtons: { jump: 0, back: 1, interact: 2, camera: 3, map: 8, pause: 9, run: 10, transport: 4, brake: 6, accelerate: 7, up: 12, down: 13, left: 14, right: 15 },
@@ -275,5 +287,8 @@ export const DEFAULT_SETTINGS: Settings = {
     camera: "KeyC",
     pause: "Escape",
     transport: "KeyT",
+    crouch: "ControlLeft",
+    photo: "KeyP",
+    radial: "KeyR",
   },
 };

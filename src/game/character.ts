@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { AvatarStyle } from "../types";
 
-export type CharacterMotion = "idle" | "walk" | "run" | "jump";
+export type CharacterMotion = "idle" | "walk" | "run" | "jump" | "crouch" | "slide" | "fall";
 export function characterDimensions(gender: AvatarStyle["gender"]) {
   return gender === "female"
     ? { radius: 0.35, height: 1.77, scale: 0.94 }
@@ -33,7 +33,19 @@ export class Human {
   private airBlend = 0;
   private landing = 0;
   private wasAirborne = false;
-  constructor(public style: AvatarStyle) {
+  // Crouch / slide / fall state (Phase 2 polish)
+  crouchDepth = 0; // 0 = standing, 1 = fully crouched
+  private crouchTarget = 0;
+  private slideBlend = 0;
+  private fallDistance = 0;
+  private dropFrom = 0;
+  private wasGrounded = true;
+  // Footstep event tracking
+  private _lastFootPhase = 0.5;
+  private _footstepCooldown = 0;
+  private _lastSurface = "ground";
+  setFootstepSurface(surface: string) { this._lastSurface = surface; }
+  constructor(public style: AvatarStyle, public onFootstep?: (surface: string) => void) {
     this.dimensions = characterDimensions(style.gender);
     this.root.scale.setScalar(this.dimensions.scale);
     this.root.userData.character = { gender: style.gender, ...this.dimensions };
@@ -242,6 +254,25 @@ export class Human {
     this.phase+=speed*dt*2;
     for(const [i,leg,knee] of [[0,this.leftLeg,this.leftKnee],[1,this.rightLeg,this.rightKnee]] as const){leg.rotation.x=-.8+Math.sin(this.phase+i*Math.PI)*.35;knee.rotation.x=1.1-Math.sin(this.phase+i*Math.PI)*.45;}
   }
+  /** Crouch, slide and fall damage. Called by the engine before animate(). */
+  updateCrouch(crouch: boolean, sliding: boolean, grounded: boolean, height: number) {
+    this.crouchTarget = crouch ? 1 : 0;
+    this.crouchDepth = THREE.MathUtils.damp(this.crouchDepth, this.crouchTarget, 8, Math.max(0.001, height - this.previous || 1 / 60));
+    if (sliding) this.slideBlend = THREE.MathUtils.damp(this.slideBlend, 1, 6, Math.max(0.001, height - this.previous || 1 / 60));
+    else this.slideBlend = THREE.MathUtils.damp(this.slideBlend, 0, 4, Math.max(0.001, height - this.previous || 1 / 60));
+    if (grounded) {
+      if (!this.wasGrounded) {
+        this.fallDistance = Math.max(0, this.dropFrom - height);
+        this.dropFrom = height;
+      }
+    } else if (this.wasGrounded) {
+      this.dropFrom = height;
+    }
+    this.wasGrounded = grounded;
+  }
+  /** Returns the fall distance (metres) accumulated since last landing, for damage/ragdoll. */
+  getFallDamage() { return this.fallDistance; }
+  resetFallDamage() { this.fallDistance = 0; }
   animate(time: number, speed: number, jump: number, verticalSpeed = 0) {
     const dt = Math.max(0, Math.min(0.05, time - this.previous || 1 / 60));
     this.previous = time;
@@ -268,20 +299,38 @@ export class Human {
       dt,
     );
     this.phase += speed * dt * (2.9 - this.runBlend * 0.7);
+    const crouch = this.crouchDepth;
+    const sliding = this.slideBlend;
     this.motion = airborne
       ? "jump"
-      : speed > 3.6
-        ? "run"
-        : speed > 0.2
-          ? "walk"
-          : "idle";
+      : sliding
+        ? "slide"
+        : crouch > 0.3
+          ? "crouch"
+          : speed > 3.6
+            ? "run"
+            : speed > 0.2
+              ? "walk"
+              : "idle";
     const b = this.blend * (1 - this.airBlend),
       r = this.runBlend;
+    // Footstep events: fire once per foot plant, gated to moving states.
+    if (this.onFootstep && b > 0.15 && !airborne) {
+      const footPhase = (this.phase % (Math.PI * 2)) / (Math.PI * 2);
+      const wasDown = (this._lastFootPhase ?? 0.5) > 0.5 && footPhase <= 0.5;
+      if (wasDown && this._footstepCooldown <= 0) {
+        this.onFootstep(this._lastSurface ?? "ground");
+        this._footstepCooldown = 0.18;
+      }
+      this._lastFootPhase = footPhase;
+    }
+    if (this._footstepCooldown > 0) this._footstepCooldown -= dt;
     const bob = (Math.cos(this.phase * 2) * 0.014 - 0.03) * b - this.landing;
-    this.body.position.y = 0.9 + bob + Math.sin(time * 1.8) * 0.003 * (1 - b);
-    this.chest.rotation.x = -0.055 * b - 0.09 * r * b;
+    this.body.position.y = 0.9 + bob + Math.sin(time * 1.8) * 0.003 * (1 - b) - crouch * 0.34;
+    this.chest.rotation.x = -0.055 * b - 0.09 * r * b - crouch * 0.28 - sliding * 0.12;
     this.chest.rotation.y = Math.sin(this.phase) * 0.045 * b;
     this.head.rotation.y = Math.sin(time * 0.65) * 0.045 * (1 - b);
+    this.head.rotation.x = THREE.MathUtils.lerp(this.head.rotation.x, crouch * 0.16, 0.1);
     for (const [i, leg, knee, foot, arm, elbow] of [
       [
         0,
