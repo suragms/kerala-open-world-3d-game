@@ -38,7 +38,7 @@ export function WorldMapPanel({
 }) {
   const [routeMode,setRouteMode]=useState<"auto"|"road"|"rail"|"air">("auto");
   const [selectedRegion,setSelectedRegion]=useState(currentRegion??geography.regions.find(r=>r.id==='thrissur')!);
-  const [place,setPlace]=useState<Place|null>(()=>geography.places.find(p=>p.tile===currentArea)??null);
+  const [place,setPlace]=useState<Place|null>(()=>currentArea?geography.places.find(p=>p.tile===currentArea)??null:null);
   const selected = place ?? {
     name: selectedRegion.landmark,
     district: selectedRegion.id,
