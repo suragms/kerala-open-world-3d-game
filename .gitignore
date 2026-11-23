@@ -15,3 +15,8 @@ output/playwright/travel*/
 output/travel-baseline/
 test-results/
 playwright-report/
+
+# Local verification captures and agent tool config
+output/playwright/map-ui/
+output/character-page-*.png
+.claude/
