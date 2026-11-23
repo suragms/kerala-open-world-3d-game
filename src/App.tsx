@@ -55,6 +55,7 @@ import {
 import type { GameEngine } from "./game/engine";
 import { HomeScreen } from "./ui/HomeScreen";
 import { travelCapabilities } from "./game/travel";
+import { readHub } from "./game/hub";
 import { CharacterSetup } from "./ui/CharacterSetup";
 import { LocationSetup } from "./ui/LocationSetup";
 import { SettingsPanel } from "./ui/SettingsPanel";
@@ -268,6 +269,7 @@ export default function App() {
         save: save ?? undefined,
         busStations: geography?.busStations,
         boundaries: geography?.boundaries,
+        vehicle: readHub().vehicle,
       });
       setScreen("game");
       setOverlay(null);
@@ -436,6 +438,7 @@ export default function App() {
           startPlace={startPlace}
           locationQuery={locationQuery}
           ml={ml}
+          settings={settings}
           onDistrictChange={setDistrict}
           onLocationQueryChange={setLocationQuery}
           onPlaceChange={setStartPlace}

@@ -189,6 +189,7 @@ export class GameEngine {
     stations: BusStation[] = [],
     busPlan?: BusPlan,
     private boundaries?: DistrictCollection,
+    preferredVehicle?: VehicleKind,
   ) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: settings.quality !== "low",
@@ -269,17 +270,22 @@ export class GameEngine {
     const roadYaw = a && b ? Math.atan2(b.x - a.x, -b.z + a.z) : 0;
     const reservedRoute = (busPlan?.route.drivingPoints??busPlan?.route.points)?.map(p => toLocal(p, tile.origin));
     const reservedLengths = reservedRoute ? routeLengths(reservedRoute) : undefined;
-    for (let i = 0; i < 6; i++) {
-      const kind: VehicleKind = (
-          [
-            "Hatchback",
-            "Jeep",
-            "Scooter",
-            "Motorcycle",
-            "Auto rickshaw",
-            "Bicycle",
-          ] as VehicleKind[]
-        )[i],
+    const parkedKinds: VehicleKind[] = [];
+    if (preferredVehicle) parkedKinds.push(preferredVehicle);
+    for (const kind of [
+      "Hatchback",
+      "Jeep",
+      "Scooter",
+      "Motorcycle",
+      "Auto rickshaw",
+      "Bicycle",
+      "Delivery van",
+      "Tourist van",
+      "Truck",
+    ] as VehicleKind[])
+      if (!parkedKinds.includes(kind)) parkedKinds.push(kind);
+    for (let i = 0; i < Math.min(parkedKinds.length, 9); i++) {
+      const kind: VehicleKind = parkedKinds[i],
         start = {
           x:
             this.position.x +
@@ -310,7 +316,17 @@ export class GameEngine {
       if (this.world.collisions.boxBlocked(point,roadYaw,body.halfWidth,body.halfLength)) continue;
       const model = new VehicleModel(
         kind,
-        ["#d7cbaa", "#4c6c5b", "#b8724b", "#586f75", "#d9a735", "#087fa3"][i],
+        [
+          "#d7cbaa",
+          "#4c6c5b",
+          "#b8724b",
+          "#586f75",
+          "#d9a735",
+          "#087fa3",
+          "#b9ae93",
+          "#8a9f8a",
+          "#a8a191",
+        ][i % 9],
       );
       model.root.rotation.order="YXZ";
       const parked = { model, position: point, yaw: roadYaw, speed: 0 };

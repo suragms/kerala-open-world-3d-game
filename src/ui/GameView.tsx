@@ -20,6 +20,9 @@ import {
   Mouse,
   CarFront,
   BusFront,
+  Bike,
+  ChevronRight,
+  X,
 } from "lucide-react";
 import type {
   AvatarStyle,
@@ -33,6 +36,7 @@ import type {
   DistrictCollection,
 } from "../types";
 import { GameEngine } from "../game/engine";
+import type { VehicleChoice } from "../game/hub";
 import { distance, nearestOnSegment } from "../game/navigation";
 import { taxiFailure } from "../game/taxi";
 import { formatDistance, toGeo } from "../data/geography";
@@ -45,6 +49,7 @@ export interface GamePayload {
   busPlan?: BusPlan;
   busStations?: BusStation[];
   boundaries?: DistrictCollection;
+  vehicle?: VehicleChoice;
 }
 export function GameView({
   payload,
@@ -92,6 +97,7 @@ export function GameView({
         payload.busStations,
         payload.busPlan,
         payload.boundaries,
+        payload.vehicle,
       );
       engine.current = game;
       latest.current.onReady(game);
@@ -237,17 +243,21 @@ export function GameView({
           <div className="hud-top">
             <div className="location-chip" title={region.town}>
               <span className="location-icon">
-                <MapPin size={21} strokeWidth={1.5} />
+                <MapPin size={20} strokeWidth={1.6} />
               </span>
               <div>
                 <span>{(snapshot.district ?? region.name).toUpperCase()} DISTRICT</span>
                 <strong>{snapshot.locality ?? region.town}</strong>
               </div>
-              <span className="live-badge">EXPLORING</span>
+              <span className="live-badge">
+                <i aria-hidden="true" />
+                EXPLORING
+              </span>
             </div>
-            <div className="hud-toolbar">
+            <div className="hud-toolbar" role="toolbar" aria-label="Journey actions">
               <button
                 className="weather-chip"
+                title="Weather, time and display settings"
                 onClick={() => onAction("settings")}
               >
                 {settings.time === "night" ? (
@@ -257,11 +267,15 @@ export function GameView({
                 ) : (
                   <Sun size={17} />
                 )}
-                <strong>{time}</strong>
-                <span>{weather}</span>
+                <span className="weather-readout">
+                  <strong>{time}</strong>
+                  <small>{weather}</small>
+                </span>
               </button>
+              <span className="toolbar-divider" aria-hidden="true" />
               <button
                 className="hud-icon"
+                title="Save journey"
                 aria-label="Save game"
                 onClick={() => onAction("save")}
               >
@@ -269,6 +283,7 @@ export function GameView({
               </button>
               <button
                 className="hud-icon"
+                title="World map (M)"
                 aria-label="Open world map"
                 onClick={() => onAction("map")}
               >
@@ -276,6 +291,7 @@ export function GameView({
               </button>
               <button
                 className="hud-icon"
+                title="Bus, rail and air travel (T)"
                 aria-label="Travel by bus, rail or air"
                 onClick={() => onAction("transport")}
               >
@@ -283,6 +299,7 @@ export function GameView({
               </button>
               <button
                 className="hud-icon"
+                title="Settings"
                 aria-label="Open settings"
                 onClick={() => onAction("settings")}
               >
@@ -290,6 +307,7 @@ export function GameView({
               </button>
               <button
                 className="hud-icon"
+                title="Pause game (Esc)"
                 aria-label="Pause game"
                 onClick={() => onAction("pause")}
               >
@@ -297,35 +315,92 @@ export function GameView({
               </button>
             </div>
           </div>
-          {snapshot.selectedDestination&&<div className="destination-console"><div><strong>{snapshot.selectedDestination.name}</strong><small>{formatDistance(snapshot.selectedDestination.remaining)} to destination</small></div><button onClick={()=>onAction('map')}>Change destination</button></div>}
-          {snapshot.taxi&&<section className="travel-console" aria-label="Taxi journey"><small>Passenger taxi · local roads</small><h3>{snapshot.taxi.destination}</h3><p role="status">{snapshot.taxi.phase} · {Math.round(snapshot.taxi.speed)} km/h · {formatDistance(snapshot.taxi.remaining)} remaining</p>
-            {!snapshot.taxi.attached?<><p>Walk to the marked pickup point to board.</p><button disabled={!snapshot.taxi.canBoard} onClick={()=>engine.current?.action('boardTaxi')}>Board taxi</button><button onClick={()=>engine.current?.action('cancelTaxi')}>Cancel taxi</button></>:<><button onClick={()=>engine.current?.action('stopTaxi')}>Stop safely</button><button onClick={()=>engine.current?.action('skipTaxi')}>Skip ride</button><button disabled={!snapshot.taxi.canExit} onClick={()=>engine.current?.action('exitTaxi')}>Exit taxi</button></>}
-          </section>}
+          {snapshot.selectedDestination ? (
+            <div className="destination-console" role="status">
+              <Navigation size={15} />
+              <div>
+                <strong>{snapshot.selectedDestination.name}</strong>
+                <small>
+                  {formatDistance(snapshot.selectedDestination.remaining)} to destination
+                </small>
+              </div>
+              <button onClick={() => onAction("map")}>Change</button>
+              <button
+                className="console-clear"
+                title="Clear route"
+                aria-label="Clear route"
+                onClick={() => engine.current?.action("stop")}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          ) : null}
+          {snapshot.taxi && (
+            <section className="travel-console" aria-label="Taxi journey">
+              <small>Passenger taxi · local roads</small>
+              <h3>{snapshot.taxi.destination}</h3>
+              <p role="status">
+                {snapshot.taxi.phase} · {Math.round(snapshot.taxi.speed)} km/h ·{" "}
+                {formatDistance(snapshot.taxi.remaining)} remaining
+              </p>
+              {!snapshot.taxi.attached ? (
+                <>
+                  <p>Walk to the marked pickup point to board.</p>
+                  <button
+                    disabled={!snapshot.taxi.canBoard}
+                    onClick={() => engine.current?.action("boardTaxi")}
+                  >
+                    Board taxi
+                  </button>
+                  <button onClick={() => engine.current?.action("cancelTaxi")}>Cancel taxi</button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => engine.current?.action("stopTaxi")}>Stop safely</button>
+                  <button onClick={() => engine.current?.action("skipTaxi")}>Skip ride</button>
+                  <button
+                    disabled={!snapshot.taxi.canExit}
+                    onClick={() => engine.current?.action("exitTaxi")}
+                  >
+                    Exit taxi
+                  </button>
+                </>
+              )}
+            </section>
+          )}
           <div className="discovery-card">
             <div className="eyebrow">
-              <Compass size={14} /> THE JOURNEY IS THE DESTINATION
+              <Compass size={13} /> THE JOURNEY IS THE DESTINATION
             </div>
-            <button onClick={()=>onAction("map")}>Change destination</button>
             <h3>
               {snapshot.discovered.includes(payload.tile.id)
                 ? "A little closer to Kerala."
                 : `Discover ${region.town}.`}
             </h3>
             <button
+              className="discovery-target"
               onClick={() => {
-                engine.current?.setDestination(
-                  engine.current.world.landmarkPosition,
-                );
-                onNotice(
-                  "Destination set. Follow the gold route or find your own way.",
-                );
+                engine.current?.setDestination(engine.current.world.landmarkPosition);
+                onNotice("Destination set. Follow the gold route or find your own way.");
               }}
             >
-              <span>{region.landmark}</span>
+              <span>
+                <small>Landmark route</small>
+                {region.landmark}
+              </span>
               <CornerUpRight size={16} />
             </button>
+            <button className="discovery-link" onClick={() => onAction("map")}>
+              Open the world map <ChevronRight size={14} />
+            </button>
           </div>
-          {snapshot.nearStation && !snapshot.bus?.attached && !snapshot.driving ? <button className="station-arrival" onClick={() => onAction("transport")}><small>BUS STATION</small><strong>{snapshot.nearStation.name}</strong><span>View destinations and simulated departures →</span></button> : null}
+          {snapshot.nearStation && !snapshot.bus?.attached && !snapshot.driving ? (
+            <button className="station-arrival" onClick={() => onAction("transport")}>
+              <small>BUS STATION</small>
+              <strong>{snapshot.nearStation.name}</strong>
+              <span>View destinations and simulated departures →</span>
+            </button>
+          ) : null}
           <div className="hud-bottom">
             <div className="minimap-cluster">
               <Minimap
@@ -335,9 +410,14 @@ export function GameView({
                 onOpen={() => onAction("map")}
               />
               <div className="journey-mini">
-                <Footprints size={13} />
-                {formatDistance(snapshot.distance)} travelled
-                <span /> {snapshot.visited.length}/14 districts
+                <span>
+                  <Footprints size={12} />
+                  {formatDistance(snapshot.distance)} travelled
+                </span>
+                <span>
+                  <Trophy size={12} />
+                  {snapshot.visited.length}/14 districts
+                </span>
               </div>
             </div>
             <div className="hud-center">
@@ -351,168 +431,202 @@ export function GameView({
                 </button>
               ) : (
                 <div className="free-roam">
-                  <span className="status-dot" /> TAKE YOUR TIME. YOU’RE IN
-                  KERALA.
+                  <span className="status-dot" /> TAKE YOUR TIME — YOU’RE IN KERALA
                 </div>
               )}
               {snapshot.driving ? (
                 <div className="speedometer">
-                  <CarFront size={16} />
-                  <strong>
-                    {Math.round(snapshot.speed).toString().padStart(2, "0")}
-                  </strong>
-                  <span>
-                    KM/H<small>{snapshot.vehicle}</small>
-                  </span>
+                  <div className="speed-readout">
+                    <CarFront size={17} />
+                    <strong>{Math.round(snapshot.speed).toString().padStart(2, "0")}</strong>
+                    <span>
+                      KM/H<small>{snapshot.vehicle}</small>
+                    </span>
+                  </div>
                   <div className="speed-bar">
                     <i style={{ width: `${Math.min(100, snapshot.speed)}%` }} />
                   </div>
-                  {snapshot.gear ? <small className="gear-pill">G{snapshot.gear}{snapshot.drift ? " · DRIFT" : ""}</small> : null}
-                </div>
-              ) : (
-                snapshot.stamina !== undefined ? (
-                  <div className="stamina-bar">
-                    <Footprints size={14} />
-                    <div className="stamina-track"><i style={{ width: `${snapshot.stamina}%` }} /></div>
-                    <small>{snapshot.firstPerson ? "First person" : "Third person"}</small>
-                  </div>
-                ) : null
-              )}
-            </div>
-            <div className="control-card">
-              <div className="controls-heading">
-                <span>{snapshot.driving ? "ON THE ROAD" : "ON FOOT"}</span>
-                <button
-                  onClick={() => {
-                    setShowGuide((v) => !v);
-                    engine.current?.renderer.domElement.focus();
-                  }}
-                  aria-label={showGuide ? "Hide controls" : "Show controls"}
-                >
-                  {showGuide ? "−" : "+"}
-                </button>
-              </div>
-              {showGuide ? (
-                <>
-                  <div className="control-line">
-                    <span className="key-group">
-                      <kbd>↑</kbd>
-                      <kbd>←</kbd>
-                      <kbd>↓</kbd>
-                      <kbd>→</kbd>
-                    </span>
-                    <span>
-                      {snapshot.driving ? "Drive" : "Move"}{" "}
-                      <small>/ WASD</small>
-                    </span>
-                  </div>
-                  <div className="control-line">
-                    <kbd>{snapshot.driving ? "SPACE" : "SHIFT"}</kbd>
-                    <span>{snapshot.driving ? "Handbrake" : "Run"}</span>
-                    <kbd>{snapshot.driving ? "E" : "SPACE"}</kbd>
-                    <span>{snapshot.driving ? "Exit" : "Jump"}</span>
-                  </div>
-                  <div className="control-line control-line--mouse">
-                    <Mouse size={14} />
-                    <span>
-                      {snapshot.driving &&
-                      settings.mouseSteering &&
-                      settings.movement === "mouse"
-                        ? "Cursor steers · Forward/Reverse · Right click brakes"
-                        : "Right drag · look / Scroll · zoom"}
-                    </span>
-                  </div>
-                  {settings.movement === "mouse" && !snapshot.driving ? (
-                    <div className="control-line">
-                      <span>Click ground · walk / Hold · follow cursor</span>
-                    </div>
+                  {snapshot.gear ? (
+                    <small className="gear-pill">
+                      G{snapshot.gear}
+                      {snapshot.drift ? " · DRIFT" : ""}
+                    </small>
                   ) : null}
-                  <div className="movement-switch">
-                    <button
-                      className={
-                        settings.movement === "arrows" ||
-                        settings.movement === "wasd"
-                          ? "active"
-                          : ""
-                      }
-                      onClick={() => onAction("arrows")}
-                    >
-                      Arrow keys
-                    </button>
-                    <button
-                      className={settings.movement === "mouse" ? "active" : ""}
-                      onClick={() => onAction("mouse")}
-                    >
-                      Mouse movement
-                    </button>
+                </div>
+              ) : snapshot.stamina !== undefined ? (
+                <div className="stamina-bar">
+                  <Footprints size={14} />
+                  <div className="stamina-track">
+                    <i style={{ width: `${snapshot.stamina}%` }} />
                   </div>
-                </>
+                  <small>{snapshot.firstPerson ? "First person" : "Third person"}</small>
+                </div>
               ) : null}
             </div>
-          </div>
-          <div className="mouse-actions">
-            {!snapshot.driving && !snapshot.bus?.attached && !snapshot.rail?.attached && !snapshot.taxi?.attached ? (
-              <>
-                <button onClick={()=>engine.current?.action("findBicycle")}>Find bicycle</button>
-                <button
-                  onClick={() => engine.current?.action("toggleRun")}
-                  aria-label="Toggle run"
-                  aria-pressed={snapshot.runEnabled}
-                >
-                  <Footprints size={17} />{" "}
-                  {snapshot.runEnabled ? "Run on" : "Run"}
+            <div className="hud-dock">
+              <div className="mouse-actions" role="group" aria-label="Quick actions">
+                {!snapshot.driving && !snapshot.bus?.attached && !snapshot.rail?.attached && !snapshot.taxi?.attached ? (
+                  <>
+                    <button onClick={() => engine.current?.action("findBicycle")}>
+                      <Bike size={15} /> Find bicycle
+                    </button>
+                    <button
+                      onClick={() => engine.current?.action("toggleRun")}
+                      aria-label="Toggle run"
+                      aria-pressed={snapshot.runEnabled}
+                    >
+                      <Footprints size={16} />
+                      {snapshot.runEnabled ? "Run on" : "Run"}
+                    </button>
+                    {settings.movement === "mouse" || snapshot.destination ? (
+                      <button
+                        onClick={() => engine.current?.action("stop")}
+                        aria-label="Stop moving"
+                      >
+                        Stop
+                      </button>
+                    ) : null}
+                  </>
+                ) : null}
+                {snapshot.driving ? (
+                  <>
+                    {settings.movement === "mouse" ? (
+                      <>
+                        <button
+                          className="mouse-drive-control"
+                          aria-label="Drive forward"
+                          title="Hold to move forward"
+                          onPointerDown={(event) => {
+                            event.preventDefault();
+                            event.currentTarget.setPointerCapture(event.pointerId);
+                            engine.current?.setMouseDriveDirection(1);
+                          }}
+                          onPointerUp={() => engine.current?.setMouseDriveDirection(0)}
+                          onPointerCancel={() => engine.current?.setMouseDriveDirection(0)}
+                          onLostPointerCapture={() => engine.current?.setMouseDriveDirection(0)}
+                        >
+                          Forward
+                        </button>
+                        <button
+                          className="mouse-drive-control"
+                          aria-label="Drive in reverse"
+                          title="Hold to back up"
+                          onPointerDown={(event) => {
+                            event.preventDefault();
+                            event.currentTarget.setPointerCapture(event.pointerId);
+                            engine.current?.setMouseDriveDirection(-1);
+                          }}
+                          onPointerUp={() => engine.current?.setMouseDriveDirection(0)}
+                          onPointerCancel={() => engine.current?.setMouseDriveDirection(0)}
+                          onLostPointerCapture={() => engine.current?.setMouseDriveDirection(0)}
+                        >
+                          {snapshot.vehicle === "Bicycle" ? "Brake" : "Reverse"}
+                        </button>
+                      </>
+                    ) : null}
+                    <button onClick={() => engine.current?.action("handbrake")} aria-pressed={snapshot.handbrake}>
+                      Handbrake
+                    </button>
+                    <button
+                      onClick={() => engine.current?.action("reverse")}
+                      aria-pressed={snapshot.reverse}
+                      title="Toggle gear while nearly stopped"
+                    >
+                      {snapshot.reverse ? "Reverse gear" : "Forward gear"}
+                    </button>
+                    <button onClick={() => engine.current?.action("lookAround")}>Look around</button>
+                    <button onClick={() => engine.current?.interact("driving")}>Exit vehicle</button>
+                    <div className="steering-indicator" aria-label="Steering indicator">
+                      <i style={{ transform: `translateX(${(snapshot.steering ?? 0) * 35}px)` }} />
+                      {snapshot.reverse ? "R" : "D"}
+                    </div>
+                  </>
+                ) : null}
+                <button onClick={() => engine.current?.action("camera")} aria-label="Change camera">
+                  {snapshot.cameraMode} · Camera
                 </button>
-                {settings.movement === "mouse" || snapshot.destination ? (
-                  <button
-                    onClick={() => engine.current?.action("stop")}
-                    aria-label="Stop moving"
-                  >
-                    Stop
+                <button
+                  disabled={snapshot.driving || snapshot.bus?.attached || snapshot.rail?.attached || snapshot.taxi?.attached}
+                  onClick={() => engine.current?.action("jump")}
+                  aria-label="Jump"
+                >
+                  <ArrowUp size={16} /> Jump
+                </button>
+                {!snapshot.bus?.attached && !snapshot.taxi?.attached ? (
+                  <button onClick={() => engine.current?.interact()} aria-label="Interact">
+                    E · Interact
                   </button>
                 ) : null}
-              </>
-            ) : null}
-            {snapshot.driving ? <>
-              {settings.movement === "mouse" ? <>
-                <button
-                  className="mouse-drive-control"
-                  aria-label="Drive forward"
-                  title="Hold to move forward"
-                  onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); engine.current?.setMouseDriveDirection(1); }}
-                  onPointerUp={() => engine.current?.setMouseDriveDirection(0)}
-                  onPointerCancel={() => engine.current?.setMouseDriveDirection(0)}
-                  onLostPointerCapture={() => engine.current?.setMouseDriveDirection(0)}
-                >Forward</button>
-                <button
-                  className="mouse-drive-control"
-                  aria-label="Drive in reverse"
-                  title="Hold to back up"
-                  onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); engine.current?.setMouseDriveDirection(-1); }}
-                  onPointerUp={() => engine.current?.setMouseDriveDirection(0)}
-                  onPointerCancel={() => engine.current?.setMouseDriveDirection(0)}
-                  onLostPointerCapture={() => engine.current?.setMouseDriveDirection(0)}
-                >{snapshot.vehicle === "Bicycle" ? "Brake" : "Reverse"}</button>
-              </> : null}
-              <button onClick={() => engine.current?.action("handbrake")} aria-pressed={snapshot.handbrake}>Handbrake</button>
-              <button onClick={() => engine.current?.action("reverse")} aria-pressed={snapshot.reverse} title="Toggle gear while nearly stopped">{snapshot.reverse ? "Reverse gear" : "Forward gear"}</button>
-              <button onClick={() => engine.current?.action("lookAround")}>Look around</button>
-              <button onClick={() => engine.current?.interact("driving")}>Exit vehicle</button>
-              <div className="steering-indicator" aria-label="Steering indicator"><i style={{ transform: `translateX(${(snapshot.steering ?? 0) * 35}px)` }} />{snapshot.reverse ? "R" : "D"}</div>
-            </> : null}
-            <button onClick={() => engine.current?.action("camera")} aria-label="Change camera">{snapshot.cameraMode} · Camera</button>
-            <button
-              disabled={snapshot.driving || snapshot.bus?.attached || snapshot.rail?.attached || snapshot.taxi?.attached}
-              onClick={() => engine.current?.action("jump")}
-              aria-label="Jump"
-            >
-              <ArrowUp size={17} /> Jump
-            </button>
-            {!snapshot.bus?.attached && !snapshot.taxi?.attached ? <button
-              onClick={() => engine.current?.interact()}
-              aria-label="Interact"
-            >
-              E · Interact
-            </button> : null}
+              </div>
+              <div className="control-card">
+                <div className="controls-heading">
+                  <span>{snapshot.driving ? "ON THE ROAD" : "ON FOOT"}</span>
+                  <button
+                    onClick={() => {
+                      setShowGuide((v) => !v);
+                      engine.current?.renderer.domElement.focus();
+                    }}
+                    aria-label={showGuide ? "Hide controls" : "Show controls"}
+                  >
+                    {showGuide ? "Hide" : "Keys"}
+                  </button>
+                </div>
+                {showGuide ? (
+                  <>
+                    <div className="control-line">
+                      <span className="key-group">
+                        <kbd>↑</kbd>
+                        <kbd>←</kbd>
+                        <kbd>↓</kbd>
+                        <kbd>→</kbd>
+                      </span>
+                      <span>
+                        {snapshot.driving ? "Drive" : "Move"} <small>or WASD</small>
+                      </span>
+                    </div>
+                    <div className="control-line">
+                      <kbd>{snapshot.driving ? "SPACE" : "SHIFT"}</kbd>
+                      <span>{snapshot.driving ? "Handbrake" : "Run"}</span>
+                      <kbd>{snapshot.driving ? "E" : "SPACE"}</kbd>
+                      <span>{snapshot.driving ? "Exit" : "Jump"}</span>
+                    </div>
+                    <div className="control-line control-line--mouse">
+                      <Mouse size={14} />
+                      <span>
+                        {snapshot.driving &&
+                        settings.mouseSteering &&
+                        settings.movement === "mouse"
+                          ? "Cursor steers · Forward/Reverse · Right click brakes"
+                          : "Right drag · look / Scroll · zoom"}
+                      </span>
+                    </div>
+                    {settings.movement === "mouse" && !snapshot.driving ? (
+                      <div className="control-line">
+                        <span>Click ground · walk / Hold · follow cursor</span>
+                      </div>
+                    ) : null}
+                    <div className="movement-switch">
+                      <button
+                        className={
+                          settings.movement === "arrows" || settings.movement === "wasd"
+                            ? "active"
+                            : ""
+                        }
+                        onClick={() => onAction("arrows")}
+                      >
+                        Arrow keys
+                      </button>
+                      <button
+                        className={settings.movement === "mouse" ? "active" : ""}
+                        onClick={() => onAction("mouse")}
+                      >
+                        Mouse movement
+                      </button>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            </div>
           </div>
           {snapshot.bus && snapshot.bus.phase !== "exited" ? <BusJourneyHUD snapshot={snapshot} action={name => engine.current?.action(name)} walk={() => engine.current?.walkToBusDoor()} map={() => onAction("map")} /> : null}
           {snapshot.rail?.hasStation && !snapshot.driving && (!snapshot.bus || snapshot.bus.phase==="exited") ? <section className="bus-journey" aria-label="Local train journey">

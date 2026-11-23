@@ -1,0 +1,1069 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   In-game HUD
+   A single, consistent visual language for everything drawn over the 3D world:
+   dark green glass panels, gold accents, one radius scale, legible type.
+   Imported after styles.css / roadtrip.css so it owns the play interface.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.game-hud {
+  --hud-padding: clamp(14px, 1.7vw, 28px);
+  --hud-surface: linear-gradient(168deg, rgba(27, 62, 51, 0.9), rgba(9, 30, 25, 0.93));
+  --hud-surface-soft: rgba(13, 38, 31, 0.74);
+  --hud-line: rgba(216, 229, 208, 0.14);
+  --hud-line-strong: rgba(216, 229, 208, 0.28);
+  --hud-ink: #f3f5e8;
+  --hud-ink-dim: #bccfbe;
+  --hud-ink-faint: #93ab9b;
+  --hud-gold: #ecd49a;
+  --hud-gold-bright: #ffd447;
+  --hud-radius: 14px;
+  --hud-radius-sm: 9px;
+  --hud-shadow: 0 18px 40px rgba(3, 18, 14, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --hud-blur: blur(18px) saturate(1.2);
+  text-shadow: 0 1px 2px rgba(8, 26, 20, 0.5);
+}
+
+/* ── Top bar ──────────────────────────────────────────────────────────────── */
+
+.game-hud .hud-top {
+  top: var(--hud-padding);
+  left: var(--hud-padding);
+  right: var(--hud-padding);
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.game-hud .location-chip {
+  gap: 13px;
+  padding: 9px 16px 9px 10px;
+  border: 1px solid var(--hud-line);
+  border-radius: var(--hud-radius);
+  background: var(--hud-surface);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--hud-shadow);
+}
+
+.game-hud .location-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(236, 212, 154, 0.13);
+  border: 1px solid rgba(236, 212, 154, 0.26);
+  color: var(--hud-gold);
+}
+
+.game-hud .location-chip div > span {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--hud-ink-faint);
+  margin-bottom: 4px;
+}
+
+.game-hud .location-chip strong {
+  font: 600 22px/1.08 var(--serif);
+  letter-spacing: 0.01em;
+  color: var(--hud-ink);
+}
+
+.game-hud .live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 16px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(160, 205, 150, 0.28);
+  background: rgba(126, 182, 120, 0.14);
+  color: #dcebcc;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.game-hud .live-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9ada8b;
+  animation: hud-pulse 2.6s ease-out infinite;
+}
+
+@keyframes hud-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(154, 218, 139, 0.5); }
+  70% { box-shadow: 0 0 0 7px rgba(154, 218, 139, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(154, 218, 139, 0); }
+}
+
+/* Toolbar: one glass rail holding the weather read-out and the five actions. */
+
+.game-hud .hud-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--hud-line);
+  border-radius: var(--hud-radius);
+  background: var(--hud-surface);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--hud-shadow);
+}
+
+.game-hud .weather-chip {
+  height: 38px;
+  padding: 0 11px;
+  margin: 0;
+  gap: 9px;
+  border: 0;
+  border-radius: var(--hud-radius-sm);
+  background: transparent;
+  color: var(--hud-ink-dim);
+}
+
+.game-hud .weather-chip:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--hud-ink);
+}
+
+.game-hud .weather-chip .weather-readout {
+  display: grid;
+  padding-left: 10px;
+  border-left: 1px solid var(--hud-line);
+  line-height: 1.2;
+  text-align: left;
+  text-transform: none;
+}
+
+.game-hud .weather-chip .weather-readout strong {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--hud-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-hud .weather-chip .weather-readout small {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hud-ink-faint);
+}
+
+.game-hud .toolbar-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 5px;
+  background: var(--hud-line);
+}
+
+.game-hud .hud-icon {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border: 0;
+  border-radius: var(--hud-radius-sm);
+  background: transparent;
+  color: var(--hud-ink-dim);
+}
+
+.game-hud .hud-icon:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--hud-ink);
+}
+
+.game-hud .hud-icon:active {
+  background: rgba(236, 212, 154, 0.18);
+  color: var(--hud-gold);
+}
+
+/* ── Active route read-out (top centre) ───────────────────────────────────── */
+
+.game-hud .destination-console {
+  top: calc(var(--hud-padding) + 66px);
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 12px;
+  padding: 9px 10px 9px 14px;
+  border: 1px solid rgba(236, 212, 154, 0.32);
+  border-radius: 999px;
+  background: var(--hud-surface);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--hud-shadow);
+  color: var(--hud-ink);
+  font-size: 11px;
+}
+
+.game-hud .destination-console > svg {
+  color: var(--hud-gold);
+}
+
+.game-hud .destination-console strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-hud .destination-console small {
+  display: block;
+  font-size: 10px;
+  color: var(--hud-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-hud .destination-console button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hud-line-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--hud-ink);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.game-hud .destination-console button:hover {
+  background: rgba(236, 212, 154, 0.18);
+  border-color: var(--hud-gold);
+  color: var(--hud-gold);
+}
+
+.game-hud .destination-console .console-clear {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border-color: transparent;
+  background: transparent;
+  color: var(--hud-ink-faint);
+}
+
+/* ── Taxi console ─────────────────────────────────────────────────────────── */
+
+.game-hud .travel-console {
+  top: calc(var(--hud-padding) + 66px);
+  right: var(--hud-padding);
+  width: min(310px, calc(100vw - 2 * var(--hud-padding)));
+  padding: 16px 18px;
+  border: 1px solid var(--hud-line);
+  border-radius: var(--hud-radius);
+  background: var(--hud-surface);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--hud-shadow);
+  color: var(--hud-ink);
+}
+
+.game-hud .travel-console small {
+  display: block;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hud-gold);
+}
+
+.game-hud .travel-console h3 {
+  font: 600 22px/1.15 var(--serif);
+  margin: 6px 0 8px;
+}
+
+.game-hud .travel-console p {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--hud-ink-dim);
+  margin: 7px 0;
+}
+
+.game-hud .travel-console button {
+  padding: 8px 13px;
+  border: 1px solid var(--hud-line-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--hud-ink);
+  font-size: 11px;
+  font-weight: 600;
+  margin: 6px 6px 0 0;
+}
+
+.game-hud .travel-console button:hover:not(:disabled) {
+  background: var(--hud-gold);
+  border-color: transparent;
+  color: #22392c;
+}
+
+/* ── Journey / discovery card (left) ──────────────────────────────────────── */
+
+.game-hud .discovery-card {
+  top: calc(var(--hud-padding) + 80px);
+  left: var(--hud-padding);
+  width: min(300px, calc(100vw - 2 * var(--hud-padding)));
+  max-width: none;
+  padding: 16px 18px;
+  border: 1px solid var(--hud-line);
+  border-left: 3px solid rgba(236, 212, 154, 0.7);
+  border-radius: var(--hud-radius);
+  background: var(--hud-surface);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--hud-shadow);
+}
+
+.game-hud .discovery-card .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--hud-gold);
+}
+
+.game-hud .discovery-card h3 {
+  font: 600 23px/1.15 var(--serif);
+  margin: 10px 0 12px;
+  color: var(--hud-ink);
+}
+
+.game-hud .discovery-card .discovery-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--hud-line-strong);
+  border-radius: var(--hud-radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--hud-ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.game-hud .discovery-card .discovery-target small {
+  display: block;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hud-ink-faint);
+  margin-bottom: 3px;
+}
+
+.game-hud .discovery-card .discovery-target:hover {
+  border-color: var(--hud-gold);
+  background: rgba(236, 212, 154, 0.12);
+  color: var(--hud-gold);
+}
+
+.game-hud .discovery-card .discovery-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hud-ink-dim);
+}
+
+.game-hud .discovery-card .discovery-link:hover {
+  color: var(--hud-gold);
+}
+
+/* ── Station arrival notice ───────────────────────────────────────────────── */
+
+.game-hud .station-arrival {
+  top: calc(var(--hud-padding) + 80px);
+  left: var(--hud-padding);
+  width: min(310px, calc(100vw - 2 * var(--hud-padding)));
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--hud-line);
+  border-radius: var(--hud-radius);
+  background: var(--hud-surface);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--hud-shadow);
+  color: var(--hud-ink);
+  text-align: left;
+}
+
+.game-hud .station-arrival small {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--hud-gold);
+}
+
+.game-hud .station-arrival strong {
+  font: 600 20px/1.15 var(--serif);
+}
+
+.game-hud .station-arrival span {
+  font-size: 11px;
+  color: var(--hud-ink-dim);
+}
+
+.game-hud .station-arrival:hover {
+  border-color: var(--hud-gold);
+}
+
+/* ── Bottom layout: map · instruments · action dock ───────────────────────── */
+
+.game-hud .hud-bottom {
+  left: var(--hud-padding);
+  right: var(--hud-padding);
+  bottom: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 18px;
+}
+
+.game-hud .minimap-cluster {
+  width: auto;
+  justify-self: start;
+  display: grid;
+  gap: 8px;
+}
+
+.game-hud .minimap {
+  width: 192px;
+  height: 192px;
+  border-radius: 12px;
+  border: 2px solid rgba(246, 242, 222, 0.58);
+  box-shadow: 0 16px 34px rgba(3, 18, 14, 0.42);
+  transition: border-color 0.18s, transform 0.18s;
+}
+
+.game-hud .minimap:hover {
+  border-color: var(--hud-gold);
+}
+
+.game-hud .minimap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(20, 45, 35, 0.28);
+  pointer-events: none;
+}
+
+.game-hud .mini-north {
+  top: 9px;
+  right: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.game-hud .mini-caption {
+  padding: 8px 10px;
+  gap: 6px;
+  background: linear-gradient(180deg, rgba(236, 240, 222, 0.94), rgba(225, 231, 209, 0.99));
+  font-size: 10px;
+  font-weight: 600;
+  color: #3d5b40;
+}
+
+.game-hud .mini-caption kbd {
+  font-size: 9px;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 1px 4px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid #a7b899;
+  color: #47653f;
+}
+
+.game-hud .journey-mini {
+  margin: 0;
+  padding: 6px 12px;
+  gap: 0;
+  border: 1px solid var(--hud-line);
+  border-radius: 999px;
+  background: var(--hud-surface-soft);
+  backdrop-filter: blur(14px);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--hud-ink-dim);
+  justify-self: start;
+}
+
+.game-hud .journey-mini > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  background: none;
+}
+
+.game-hud .journey-mini > span + span {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--hud-line);
+}
+
+.game-hud .journey-mini svg {
+  color: var(--hud-gold);
+}
+
+/* Centre column: contextual prompt above the instrument cluster. */
+
+.game-hud .hud-center {
+  position: static;
+  transform: none;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: min(540px, 56vw);
+}
+
+.game-hud .free-roam {
+  gap: 9px;
+  padding: 7px 14px;
+  border: 1px solid var(--hud-line);
+  border-radius: 999px;
+  background: var(--hud-surface-soft);
+  backdrop-filter: blur(12px);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--hud-ink-dim);
+  opacity: 1;
+}
+
+.game-hud .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hud-gold);
+  box-shadow: 0 0 0 4px rgba(236, 212, 154, 0.14);
+}
+
+.game-hud .interact-prompt {
+  padding: 7px 18px 7px 7px;
+  gap: 12px;
+  border: 1px solid rgba(236, 212, 154, 0.42);
+  border-radius: 999px;
+  background: linear-gradient(165deg, rgba(36, 76, 63, 0.94), rgba(12, 39, 31, 0.93));
+  backdrop-filter: blur(16px);
+  box-shadow: 0 14px 30px rgba(3, 18, 14, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hud-ink);
+  transition: border-color 0.18s, transform 0.18s;
+}
+
+.game-hud .interact-prompt:hover {
+  border-color: var(--hud-gold);
+  transform: translateY(-1px);
+}
+
+.game-hud .interact-prompt kbd {
+  min-width: 27px;
+  min-height: 27px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f8f1da, #e3d6b0);
+  color: #28412f;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+
+/* Instrument cluster while driving. */
+
+.game-hud .speedometer {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  min-width: 236px;
+  padding: 12px 18px 17px;
+  border: 1px solid var(--hud-line);
+  border-radius: var(--hud-radius);
+  background: var(--hud-surface);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--hud-shadow);
+}
+
+.game-hud .speed-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.game-hud .speed-readout > svg {
+  color: var(--hud-gold);
+  align-self: center;
+}
+
+.game-hud .speed-readout > strong {
+  font: 300 44px/1 "Manrope", var(--serif);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hud-ink);
+}
+
+.game-hud .speed-readout > span {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.5;
+  color: var(--hud-ink-faint);
+  text-transform: uppercase;
+}
+
+.game-hud .speed-readout small {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--hud-ink-dim);
+}
+
+.game-hud .speedometer .gear-pill {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  margin: 0;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(236, 212, 154, 0.16);
+  color: var(--hud-gold);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.game-hud .speed-bar {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.game-hud .speed-bar i {
+  background: linear-gradient(90deg, #9fce8a, var(--hud-gold-bright));
+  transition: width 0.15s linear;
+}
+
+.game-hud .stamina-bar {
+  gap: 9px;
+  padding: 8px 14px;
+  border: 1px solid var(--hud-line);
+  border-radius: 999px;
+  background: var(--hud-surface-soft);
+  backdrop-filter: blur(12px);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--hud-ink-dim);
+}
+
+.game-hud .stamina-bar svg {
+  color: var(--hud-gold);
+}
+
+.game-hud .stamina-track {
+  width: 90px;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* ── Action dock (bottom right) ───────────────────────────────────────────── */
+
+.game-hud .hud-dock {
+  position: relative;
+  justify-self: end;
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  max-width: 330px;
+}
+
+.game-hud .mouse-actions {
+  position: static;
+  bottom: auto;
+  right: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.game-hud .mouse-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: 1px solid var(--hud-line);
+  border-radius: 999px;
+  background: var(--hud-surface-soft);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 20px rgba(3, 18, 14, 0.28);
+  color: var(--hud-ink-dim);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.game-hud .mouse-actions button:hover:not(:disabled) {
+  border-color: var(--hud-line-strong);
+  background: rgba(31, 66, 54, 0.9);
+  color: var(--hud-ink);
+}
+
+.game-hud .mouse-actions button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--hud-gold);
+  color: #22392c;
+}
+
+.game-hud .mouse-actions .mouse-drive-control {
+  min-width: 74px;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.game-hud .mouse-actions .mouse-drive-control:active {
+  background: var(--hud-gold-bright);
+  color: #22392c;
+}
+
+.game-hud .steering-indicator {
+  width: 84px;
+  padding: 7px 6px;
+  border-bottom: 2px solid var(--hud-line-strong);
+  border-radius: 0;
+  background: var(--hud-surface-soft);
+  color: var(--hud-ink-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.game-hud .steering-indicator i {
+  width: 5px;
+  height: 8px;
+  bottom: -5px;
+  background: var(--hud-gold);
+}
+
+/* Control reference card. */
+
+.game-hud .control-card {
+  width: 288px;
+  padding: 13px 16px 12px;
+  border: 1px solid var(--hud-line);
+  border-radius: var(--hud-radius);
+  background: var(--hud-surface);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--hud-shadow);
+}
+
+.game-hud .controls-heading {
+  margin-bottom: 9px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--hud-ink-faint);
+}
+
+.game-hud .controls-heading button {
+  padding: 2px 5px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hud-gold);
+}
+
+.game-hud .controls-heading button:hover {
+  color: var(--hud-gold-bright);
+}
+
+.game-hud .control-line {
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 11px;
+  color: var(--hud-ink-dim);
+}
+
+.game-hud .control-line small {
+  font-size: 10px;
+  color: var(--hud-ink-faint);
+}
+
+.game-hud .control-line > kbd,
+.game-hud .key-group kbd {
+  min-width: 22px;
+  min-height: 21px;
+  padding: 2px 5px;
+  border: 1px solid var(--hud-line-strong);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--hud-ink);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.game-hud .key-group {
+  gap: 2px;
+}
+
+.game-hud .movement-switch {
+  margin-top: 11px;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--hud-line);
+  border-radius: 999px;
+  background: rgba(8, 28, 23, 0.55);
+}
+
+.game-hud .movement-switch button {
+  padding: 6px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--hud-ink-faint);
+}
+
+.game-hud .movement-switch button:hover {
+  color: var(--hud-ink);
+}
+
+.game-hud .movement-switch button.active {
+  background: var(--hud-gold);
+  color: #22392c;
+  font-weight: 600;
+}
+
+/* ── Corner status ────────────────────────────────────────────────────────── */
+
+.game-hud .input-status {
+  top: calc(var(--hud-padding) + 62px);
+  right: var(--hud-padding);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(236, 242, 226, 0.72);
+}
+
+.game-hud:has(.travel-console) .input-status,
+.game-hud:has(.bus-journey) .input-status {
+  display: none;
+}
+
+.game-hud .performance-pill {
+  bottom: 18px;
+  right: var(--hud-padding);
+  gap: 7px;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: rgba(236, 242, 226, 0.6);
+  text-transform: uppercase;
+}
+
+.game-hud .performance-pill > span {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(236, 242, 226, 0.4);
+}
+
+.game-hud .game-attribution {
+  bottom: 18px;
+  left: var(--hud-padding);
+  font-size: 9px;
+  letter-spacing: 0.01em;
+  color: rgba(236, 242, 226, 0.58);
+  opacity: 1;
+}
+
+.game-hud .game-attribution:hover {
+  color: var(--hud-gold);
+}
+
+.game-hud .scenery-progress {
+  right: var(--hud-padding);
+  bottom: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--hud-line);
+  border-radius: 10px;
+  background: var(--hud-surface);
+  backdrop-filter: blur(12px);
+  color: var(--hud-ink-dim);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.game-hud .scenery-progress progress {
+  width: 140px;
+  height: 3px;
+  accent-color: var(--hud-gold);
+}
+
+/* ── Bus / rail panels use the same panel language ────────────────────────── */
+
+.game-hud .bus-journey {
+  top: calc(var(--hud-padding) + 80px);
+  right: var(--hud-padding);
+  width: min(330px, calc(100vw - 2 * var(--hud-padding)));
+  max-height: calc(100dvh - 320px);
+  padding: 18px;
+  border: 1px solid var(--hud-line);
+  border-radius: var(--hud-radius);
+  background: var(--hud-surface);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--hud-shadow);
+  color: var(--hud-ink);
+}
+
+.game-hud .bus-journey .eyebrow {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--hud-gold);
+}
+
+.game-hud .bus-journey h3 {
+  font: 600 20px/1.15 var(--serif);
+  margin: 7px 0 10px;
+}
+
+.game-hud .bus-journey p {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--hud-ink-dim);
+}
+
+.game-hud .bus-journey small {
+  font-size: 9px;
+  color: var(--hud-ink-faint);
+}
+
+.game-hud .bus-buttons button {
+  padding: 8px 12px;
+  border: 1px solid var(--hud-line-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--hud-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.game-hud .bus-buttons button:hover:not(:disabled) {
+  border-color: var(--hud-gold);
+  color: var(--hud-gold);
+}
+
+.game-hud .bus-buttons button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--hud-gold);
+  color: #22392c;
+}
+
+.game-hud:has(.bus-journey) .discovery-card,
+.game-hud:has(.bus-journey) .control-card,
+.game-hud:has(.station-arrival) .discovery-card {
+  display: none;
+}
+
+.game-hud:has(.bus-journey) .input-status {
+  display: none;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+
+@media (max-width: 1280px) {
+  .game-hud .control-card { width: 268px; }
+  .game-hud .minimap { width: 172px; height: 172px; }
+  .game-hud .discovery-card { width: min(278px, calc(100vw - 2 * var(--hud-padding))); }
+  .game-hud .discovery-card h3 { font-size: 21px; }
+}
+
+@media (max-width: 1100px) {
+  .game-hud .control-card { width: 246px; }
+  .game-hud .control-line--mouse { display: none; }
+  .game-hud .minimap { width: 156px; height: 156px; }
+  .game-hud .live-badge { display: none; }
+  .game-hud .hud-dock { max-width: 290px; }
+  .game-hud .mouse-actions button { padding: 7px 11px; font-size: 10px; }
+}
+
+@media (max-width: 900px) {
+  .game-hud .hud-bottom {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "center center"
+      "map dock";
+    row-gap: 12px;
+  }
+  .game-hud .hud-center { grid-area: center; max-width: 92vw; }
+  .game-hud .minimap-cluster { grid-area: map; }
+  .game-hud .hud-dock { grid-area: dock; max-width: 60vw; }
+  .game-hud .control-card { display: none; }
+  .game-hud .minimap { width: 128px; height: 128px; }
+  .game-hud .journey-mini { font-size: 9px; padding: 5px 10px; }
+  .game-hud .discovery-card {
+    width: min(232px, calc(100vw - 2 * var(--hud-padding)));
+    top: calc(var(--hud-padding) + 74px);
+    padding: 12px 14px;
+  }
+  .game-hud .discovery-card h3 { font-size: 18px; margin: 8px 0 9px; }
+  /* With an active route the read-out takes the card's place instead of competing with it. */
+  .game-hud:has(.destination-console) .discovery-card { display: none; }
+  .game-hud .destination-console {
+    top: calc(var(--hud-padding) + 74px);
+    max-width: calc(100vw - 2 * var(--hud-padding));
+    padding: 8px 8px 8px 12px;
+  }
+  .game-hud .destination-console strong { max-width: 150px; font-size: 11px; }
+  .game-hud .weather-chip .weather-readout { display: none; }
+  .game-hud .weather-chip { width: 38px; padding: 0; justify-content: center; }
+}
+
+@media (max-height: 760px) and (min-width: 901px) {
+  .game-hud .minimap { width: 150px; height: 150px; }
+  .game-hud .control-line { margin: 6px 0; }
+  .game-hud .discovery-card { padding: 13px 16px; }
+  .game-hud .discovery-card h3 { font-size: 20px; margin: 8px 0 10px; }
+  .game-hud .bus-journey { max-height: calc(100dvh - 260px); }
+}
+
+@media (max-width: 640px) {
+  .game-hud .discovery-card,
+  .game-hud .station-arrival { display: none; }
+  .game-hud .minimap { width: 112px; height: 112px; }
+  .game-hud .mini-caption { padding: 6px 8px; font-size: 9px; }
+  .game-hud .journey-mini > span + span { display: none; }
+  .game-hud .hud-dock { max-width: 52vw; }
+  .game-hud .mouse-actions button { padding: 6px 10px; font-size: 10px; }
+  .game-hud .location-chip { padding: 7px 12px 7px 8px; }
+  .game-hud .location-icon { width: 30px; height: 30px; }
+  .game-hud .location-chip strong { font-size: 17px; }
+  .game-hud .performance-pill { display: none; }
+}
